@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>我喜欢你</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=Ma+Shan+Zheng&display=swap">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+    color: #6b4a56;
+    background: linear-gradient(165deg, #fff7f3 0%, #ffeef1 40%, #fde7ee 75%, #fbe0ea 100%);
+    position: relative;
+  }
+
+  /* ===== 背景装饰 ===== */
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(50px); opacity: .5; }
+  .blob.a { width: 300px; height: 300px; background: #ffd9e6; top: -90px; left: -90px; }
+  .blob.b { width: 320px; height: 320px; background: #ffe9d6; bottom: -110px; right: -90px; }
+  .blob.c { width: 220px; height: 220px; background: #e8d9f5; top: 45%; left: -70px; opacity: .4; }
+
+  /* 角落小猫（白底用 multiply 融入背景） */
+  .cat-img {
+    position: absolute; mix-blend-mode: multiply; pointer-events: none; z-index: 1;
+    object-fit: contain;
+  }
+  .cat-img.tl { top: 5%; left: 6%; width: 92px; transform: rotate(-10deg); opacity: .9; }
+  .cat-img.br { bottom: 7%; right: 6%; width: 82px; transform: rotate(10deg); opacity: .9; }
+
+  #particles { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .floaty { position: absolute; animation: drift linear infinite; }
+  @keyframes drift {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+    12% { opacity: .55; }
+    88% { opacity: .55; }
+    100% { transform: translateY(108vh) rotate(360deg); opacity: 0; }
+  }
+  .dot { position: absolute; border-radius: 50%; background: #ffd0dc; opacity: .5; animation: twinkle 3.2s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .2; transform: scale(.8);} 50% { opacity: .6; transform: scale(1.1);} }
+
+  /* ===== 翻页 ===== */
+  #stage { position: relative; height: 100%; max-width: 620px; margin: 0 auto; padding: 0 30px; z-index: 3; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; padding: 70px 0 96px;
+    opacity: 0; transform: translateY(26px); transition: opacity .65s ease, transform .65s ease;
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .slide.leave { opacity: 0; transform: translateY(-26px); }
+
+  .card {
+    background: rgba(255,255,255,.6);
+    border: 1px solid rgba(255,255,255,.7);
+    border-radius: 28px;
+    padding: 34px 26px;
+    box-shadow: 0 14px 40px rgba(214,140,165,.18);
+    max-width: 520px; width: 100%;
+  }
+  .card .end-cat { width: 104px; margin: 6px auto 0; mix-blend-mode: multiply; display: block; }
+
+  .kicker {
+    font-family: "Ma Shan Zheng", "Noto Serif SC", serif;
+    font-size: 23px; letter-spacing: .22em; color: #1a1a1a;
+    margin-bottom: 24px; font-weight: 400;
+  }
+  p.line {
+    font-family: "Noto Serif SC", "Songti SC", serif;
+    font-size: 18.5px; line-height: 2.25; font-weight: 400; margin-bottom: 14px;
+    color: #1a1a1a; letter-spacing: .05em;
+  }
+  p.line.soft { color: #1a1a1a; }
+  p.line.strong { font-size: 19px; color: #b5526f; }
+  .big {
+    font-family: "Ma Shan Zheng", "Noto Serif SC", serif;
+    font-size: 32px; font-weight: 400; letter-spacing: .1em; margin-top: 16px; line-height: 1.7;
+    background: linear-gradient(90deg, #e06a92, #f08aa8 60%, #e06a92);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .big.small { font-size: 27px; }
+  .sign {
+    margin-top: 30px; font-family: "Noto Serif SC", serif;
+    font-size: 16px; color: #c78aa0; letter-spacing: .22em;
+  }
+
+  /* 分页点 + 提示 */
+  #dots { position: absolute; bottom: 48px; left: 0; right: 0; display: flex; justify-content: center; gap: 9px; z-index: 5; }
+  #dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(214,140,165,.35); transition: all .3s; }
+  #dots span.on { background: #f08aa8; width: 20px; border-radius: 4px; }
+  #hint { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 13px; letter-spacing: .25em; color: rgba(160,110,130,.6); z-index: 5; }
+
+  /* 点击飘心/猫爪 */
+  .floatup { position: fixed; font-size: 20px; pointer-events: none; animation: rise 2.6s ease-in forwards; z-index: 20; }
+  @keyframes rise { 0% { opacity: .9; transform: translateY(0) scale(.6);} 100% { opacity: 0; transform: translateY(-220px) scale(1.2);} }
+
+  @media (max-width: 380px) {
+    p.line { font-size: 16.5px; line-height: 2.1; }
+    .big { font-size: 27px; }
+    .kicker { font-size: 19px; }
+    .card { padding: 26px 18px; }
+    .cat-img.tl { width: 70px; } .cat-img.br { width: 62px; }
+  }
+</style>
+</head>
+<body>
+  <div class="blob a"></div>
+  <div class="blob b"></div>
+  <div class="blob c"></div>
+  <img class="cat-img tl" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Wj8zbO6iDo4eXexcthJcVcncnyb" alt="小猫">
+  <img class="cat-img br" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Wj8zbO6iDo4eXexcthJcVcncnyb" alt="小猫">
+  <div id="particles"></div>
+
+  <div id="stage">
+    <!-- 1 开场 -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">有句话我想了很久</div>
+        <p class="line">我跟你说过我是慢热的人</p>
+        <p class="line">所以连我自己都没想到</p>
+        <p class="line">会主动走到这一步</p>
+        <p class="line soft">但今天不想再等了</p>
+        <p class="line">慢热的人一旦确定</p>
+        <p class="line">就是真的确定</p>
+        <div class="big">我喜欢你 宋启玄</div>
+      </div>
+    </section>
+
+    <!-- 2 选今天 -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">为什么选今天</div>
+        <p class="line">选今天 没什么特别复杂的理由</p>
+        <p class="line strong">12月18日表白 到2028年520刚好520天</p>
+        <p class="line">今天就是最好的日子</p>
+        <p class="line soft">我们隔着两个时差 一片海</p>
+        <p class="line">山海辽阔</p>
+        <p class="line">却不该成为借口</p>
+        <p class="line">替我拖延走向你的脚步</p>
+      </div>
+    </section>
+
+    <!-- 3 从什么时候（上） -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">从什么时候开始的</div>
+        <p class="line">其实我说不清</p>
+        <p class="line">最开始只是一起打游戏聊天</p>
+        <p class="line">后来发现你身上有太多闪光点</p>
+        <p class="line">那次玩真心话 我一直把转盘发给你 让你很感动</p>
+        <p class="line">其实你说出来的时候 我心颤了一下</p>
+        <p class="line strong">因为我做的事 你都看在眼里</p>
+      </div>
+    </section>
+
+    <!-- 4 从什么时候（下） -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">这份温柔我记了很久</div>
+        <p class="line">打永劫无间 明明很多次是我失误输的</p>
+        <p class="line">你却从没对我发过脾气</p>
+        <p class="line">做英语作业那次 我帮了倒忙还耽误你时间</p>
+        <p class="line">你也没生气 反而给了我机会</p>
+        <p class="line strong">你允许我犯错 这份温柔我记了很久</p>
+      </div>
+    </section>
+
+    <!-- 5 理性与感性 -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">理性 与 感性</div>
+        <p class="line">聊男女权这种容易吵起来的话题</p>
+        <p class="line">我们却意外的聊得很舒服</p>
+        <p class="line soft">你理性 我感性</p>
+        <p class="line">我不觉得这二者之间一定争个输赢</p>
+        <p class="line">你的理性帮我把问题想的全面</p>
+        <p class="line">我的感性可以提醒你 做决定时</p>
+        <p class="line">可以多在乎一点自己的感受</p>
+        <p class="line">我心疼你总先想 怎么做才对</p>
+        <p class="line">却很少问自己开不开心</p>
+        <div class="big small">我想你开心一点</div>
+      </div>
+    </section>
+
+    <!-- 6 我能做的（上） -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">我能做的</div>
+        <p class="line">说了这么多喜欢你的理由</p>
+        <p class="line">我也说说我能做的吧</p>
+        <p class="line">我可以保证不生气</p>
+        <p class="line soft">不是憋着不说 让关系恶化</p>
+        <p class="line">是真的不会把脾气撒在你身上</p>
+        <p class="line">你知道的 我是一个情绪很稳定的人</p>
+        <p class="line">我们有事说事 不冷暴力 不翻旧账</p>
+        <p class="line">你不需要在我面前一直很厉害</p>
+        <p class="line strong">你的脆弱 你的不堪 我都会尽力去接住</p>
+      </div>
+    </section>
+
+    <!-- 7 我能做的（下） -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">是你这个人</div>
+        <p class="line">人们觉得鱼刺扎嘴</p>
+        <p class="line">可我觉得那正是你重要的骨骼</p>
+        <p class="line soft">我喜欢的从来不只是你的表面 是你这个人</p>
+        <p class="line">你也许觉得我还不够了解你</p>
+        <p class="line">但时间还多</p>
+        <p class="line">我会了解真正的你 接纳你不愿意轻易展示的一面</p>
+        <p class="line">你说喜欢肌肉男 我在练了</p>
+        <p class="line">我会尽我所能去变成你喜欢的样子</p>
+        <p class="line strong">你喜欢服务型 我就一直为你服务</p>
+      </div>
+    </section>
+
+    <!-- 8 我明白你的担心 -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">我明白你的担心</div>
+        <p class="line">相隔千里 时差颠倒 难以相伴身侧</p>
+        <p class="line">但我会把能挤的时间都留给你</p>
+        <p class="line soft">我有空时 你排第一位</p>
+        <p class="line">你想一个人静静 我绝不打扰</p>
+        <p class="line">我会去做家教挣钱 去提升自己 争取常来见你</p>
+        <p class="line">读研去广东的事 现在说有点像画饼</p>
+        <p class="line">但真走到那一天 我一定去做</p>
+        <p class="line strong">我说过的话就一定会去做</p>
+      </div>
+    </section>
+
+    <!-- 9 结尾 -->
+    <section class="slide">
+      <div class="card">
+        <div class="kicker">其实我特别忐忑</div>
+        <p class="line">说了这么多 其实我特别忐忑哈哈</p>
+        <p class="line">我希望得到你肯定的回复</p>
+        <p class="line soft">但如果你还没想好 也没关系</p>
+        <div class="big">你按自己的节奏来 我等你</div>
+        <div class="sign">一直走向你的人</div>
+        <img class="end-cat" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Wj8zbO6iDo4eXexcthJcVcncnyb" alt="小猫">
+      </div>
+    </section>
+  </div>
+
+  <div id="dots"></div>
+  <div id="hint">轻点屏幕 继续</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('dots');
+  const partBox = document.getElementById('particles');
+  let cur = 0, animating = false;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('span');
+    if (i === 0) d.classList.add('on');
+    dotsWrap.appendChild(d);
+  });
+  const dots = Array.from(dotsWrap.children);
+
+  // 漂浮猫爪 / 花 / 星
+  const emojis = ['🐾', '🐾', '🌸', '✨', '🐾'];
+  for (let i = 0; i < 12; i++) {
+    const f = document.createElement('div');
+    f.className = 'floaty';
+    f.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    f.style.left = Math.random() * 96 + '%';
+    f.style.fontSize = (Math.random() * 16 + 16) + 'px';
+    f.style.opacity = .5;
+    f.style.animationDuration = (Math.random() * 9 + 9) + 's';
+    f.style.animationDelay = Math.random() * 9 + 's';
+    partBox.appendChild(f);
+  }
+  // 小圆点
+  for (let i = 0; i < 18; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    const size = Math.random() * 5 + 3;
+    d.style.width = size + 'px'; d.style.height = size + 'px';
+    d.style.left = Math.random() * 100 + '%';
+    d.style.top = Math.random() * 100 + '%';
+    d.style.animationDelay = Math.random() * 3 + 's';
+    partBox.appendChild(d);
+  }
+
+  function render(dir) {
+    slides.forEach((el, i) => {
+      el.classList.remove('active', 'leave');
+      if (i === cur) el.classList.add('active');
+      else if (dir === 1 && i === cur - 1) el.classList.add('leave');
+      else if (dir === -1 && i === cur + 1) el.classList.add('leave');
+    });
+    dots.forEach((d, i) => d.classList.toggle('on', i === cur));
+    document.getElementById('hint').textContent = cur === slides.length - 1 ? '轻点屏幕' : '轻点屏幕 继续';
+  }
+
+  function next() {
+    if (animating) return;
+    if (cur < slides.length - 1) {
+      animating = true; cur++; render(1);
+      setTimeout(() => animating = false, 600);
+    } else burst();
+  }
+  function prev() {
+    if (animating) return;
+    if (cur > 0) {
+      animating = true; cur--; render(-1);
+      setTimeout(() => animating = false, 600);
+    }
+  }
+
+  function burst() {
+    const items = ['❤', '💕', '🐾', '✨'];
+    for (let i = 0; i < 14; i++) {
+      const h = document.createElement('div');
+      h.className = 'floatup';
+      h.textContent = items[Math.floor(Math.random() * items.length)];
+      h.style.left = Math.random() * 100 + 'vw';
+      h.style.bottom = Math.random() * 30 + 'vh';
+      h.style.fontSize = (Math.random() * 14 + 16) + 'px';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 2600);
+    }
+  }
+
+  document.getElementById('stage').addEventListener('click', e => { e.stopPropagation(); next(); });
+  document.addEventListener('click', next);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') next();
+    if (e.key === 'ArrowLeft') prev();
+  });
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].clientX; }, {passive: true});
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (dx < -50) next(); else if (dx > 50) prev();
+  }, {passive: true});
+
+  render(1);
+</script>
+</body>
+</html>
